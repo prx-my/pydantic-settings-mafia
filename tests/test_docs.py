@@ -1,5 +1,6 @@
 from __future__ import annotations as _annotations
 
+import os
 import platform
 import re
 import sys
@@ -47,6 +48,15 @@ group_globals = GroupModuleGlobals()
 skip_reason = skip_docs_tests()
 
 
+@pytest.fixture
+def restore_environ():
+    """Restore os.environ after a docs example that sets variables directly (e.g. `os.environ['numbers']`)."""
+    saved = dict(os.environ)
+    yield
+    os.environ.clear()
+    os.environ.update(saved)
+
+
 def print_callback(print_statement: str) -> str:
     # make error display uniform
     s = re.sub(r'(https://errors.pydantic.dev)/.+?/', r'\1/2/', print_statement)
@@ -62,7 +72,7 @@ def print_callback(print_statement: str) -> str:
 @pytest.mark.skipif(bool(skip_reason), reason=skip_reason or 'not skipping')
 @pytest.mark.parametrize('example', list(find_examples(str(DOCS_ROOT), skip=sys.platform == 'win32')), ids=str)
 def test_docs_examples(  # noqa C901
-    example: CodeExample, eval_example: EvalExample, tmp_path: Path, mocker, docs_test_env
+    example: CodeExample, eval_example: EvalExample, tmp_path: Path, mocker, docs_test_env, restore_environ
 ):
     eval_example.print_callback = print_callback
 
